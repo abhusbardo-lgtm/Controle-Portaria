@@ -446,6 +446,48 @@ tr.concluido .td-b{text-decoration:line-through;text-decoration-color:#aaa}
 body.role-viewer .viewer-hide{display:none !important}
 .role-viewer .admin-only{display:none !important}
 .role-operador .admin-only{display:none !important}
+
+/* ── RESUMO EXECUTIVO (hero) ── */
+.rel-hero{background:linear-gradient(135deg,#fdf5f7 0%,#f5e8ec 100%);border:1px solid var(--wine-mid);border-left:5px solid var(--wine);border-radius:12px;padding:22px 24px;margin-bottom:22px}
+.rel-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.rel-hero-eyebrow{font-size:11px;font-weight:700;color:var(--wine);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+.rel-hero-title{font-size:19px;font-weight:700;color:#1a1a2e}
+.rel-hero-actions{display:flex;gap:8px;flex-shrink:0}
+.rel-hero-text{font-size:14.5px;line-height:1.7;color:#2a2a3e;max-width:100%}
+
+/* ── IMPRESSÃO / EXPORTAR RELATÓRIO ── */
+#print-header{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff !important}
+  body *{visibility:hidden}
+  #pg-relatorios, #pg-relatorios *{visibility:visible}
+  #pg-relatorios{position:absolute;left:0;top:0;width:100%;margin:0;padding:0}
+  .sidebar,.topbar,.sec-hd,.rel-hero-actions{display:none !important}
+
+  #print-header{display:block !important;margin-bottom:18px;padding-bottom:12px;border-bottom:3px solid #7c1e3a}
+  #print-header .ph-brand{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#7c1e3a}
+  #print-header .ph-title{font-size:22px;font-weight:700;color:#1a1a2e;margin-top:2px}
+  #print-header .ph-sub{font-size:11px;color:#8888a8;margin-top:4px}
+
+  .rel-hero{background:#fdf5f7 !important;border:1px solid #d4a0b0 !important;border-left:4px solid #7c1e3a !important;box-shadow:none !important;padding:16px 18px;margin-bottom:20px;break-inside:avoid}
+  .rel-hero-title{font-size:15px}
+  .rel-hero-text{font-size:12.5px;line-height:1.6}
+
+  .kpi-grid{display:grid !important;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:20px;page-break-inside:avoid}
+  .kpi{border:1px solid #e2e2ea !important;box-shadow:none !important;break-inside:avoid;padding:12px 10px !important}
+  .kpi-num{font-size:20px !important}
+  .kpi-lbl{font-size:10px !important}
+
+  .card{border:1px solid #e2e2ea !important;box-shadow:none !important;break-inside:avoid;margin-bottom:16px;page-break-inside:avoid}
+  .card-head{border-bottom:1px solid #f0f0f5 !important}
+  .card-head-title{font-size:12.5px !important}
+  .chart-2col{display:grid !important;grid-template-columns:1fr 1fr;gap:14px}
+  canvas{max-height:200px !important}
+  .chart-wrap{height:200px !important}
+
+  a[href]:after{content:''}
+}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -695,6 +737,7 @@ body.role-viewer .viewer-hide{display:none !important}
         </div>
       </div>
       <div class="actions-row">
+        <label class="btn btn-ghost admin-only" style="cursor:pointer" title="Planilha com colunas Nome, Setor, E-mail"><i class="ti ti-users"></i>Importar colaboradores<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarColaboradores(event)"></label>
         <button class="btn btn-ghost" onclick="limpar()"><i class="ti ti-refresh"></i>Limpar</button>
         <button class="btn btn-primary" onclick="salvar()"><i class="ti ti-device-floppy"></i>Registrar recebimento</button>
       </div>
@@ -809,8 +852,28 @@ body.role-viewer .viewer-hide{display:none !important}
 
   <!-- RELATÓRIOS -->
   <section class="page" id="pg-relatorios">
+    <div id="print-header">
+      <div class="ph-brand">ABRA CASA</div>
+      <div class="ph-title">Relatório de Portaria &amp; Recebimento</div>
+      <div class="ph-sub" id="ph-data-geracao"></div>
+    </div>
+
+    <div class="rel-hero">
+      <div class="rel-hero-top">
+        <div>
+          <div class="rel-hero-eyebrow">Relatório</div>
+          <div class="rel-hero-title" id="rel-hero-periodo">Visão geral</div>
+        </div>
+        <div class="rel-hero-actions">
+          <button class="btn btn-sm btn-outline" onclick="copiarResumo()"><i class="ti ti-copy"></i>Copiar resumo</button>
+          <button class="btn btn-sm btn-primary" onclick="exportarRelatorio()"><i class="ti ti-file-export"></i>Exportar / Imprimir</button>
+        </div>
+      </div>
+      <div class="rel-hero-text" id="resumo-texto"></div>
+    </div>
+
     <div class="sec-hd" style="margin-bottom:16px">
-      <div class="sec-title"><i class="ti ti-chart-bar"></i>Relatórios</div>
+      <div class="sec-title"><i class="ti ti-filter"></i>Filtros</div>
       <div class="sec-right">
         <select class="ctrl" id="r-mes" onchange="renderRel()"><option value="">Todos os meses</option></select>
         <select class="ctrl" id="r-ano" onchange="renderRel()"><option value="">Todos os anos</option></select>
@@ -854,8 +917,10 @@ body.role-viewer .viewer-hide{display:none !important}
       <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-chart-donut"></i>Status geral</div></div><div class="card-body"><div class="chart-wrap"><canvas id="c-donut"></canvas></div></div></div>
       <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-chart-bar"></i>Últimos 14 dias</div></div><div class="card-body"><div class="chart-wrap"><canvas id="c-dias"></canvas></div></div></div>
     </div>
-    <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-building-store"></i>Top 10 origens</div></div><div class="card-body" id="c-rem"></div></div>
-    <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-chart-bar"></i>Por mês</div></div><div class="card-body"><div class="chart-wrap" style="height:170px"><canvas id="c-meses"></canvas></div></div></div>
+    <div class="chart-2col">
+      <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-building-store"></i>Top 10 origens</div></div><div class="card-body" id="c-rem"></div></div>
+      <div class="card"><div class="card-head"><div class="card-head-title"><i class="ti ti-chart-bar"></i>Evolução mensal</div></div><div class="card-body"><div class="chart-wrap" style="height:220px"><canvas id="c-meses"></canvas></div></div></div>
+    </div>
   </section>
 
   <!-- USUÁRIOS -->
@@ -1897,6 +1962,114 @@ async function processarChaveNF(chave){
   document.getElementById('fe-item').focus();
 }
 
+// SIMPLIFICAR DESCRIÇÃO DO ITEM ("Botina S/B Bid. - Marluvas - ..." -> "Botina")
+function limparNomeItem(raw){
+  let t=String(raw||'').replace(/\s+/g,' ').trim();
+  if(!t)return t;
+  const orig=t;
+  t=t.replace(/\([^)]*\)/g,' ').replace(/\[[^\]]*\]/g,' ');
+  t=t.split(/\s+[-–—|]\s+/)[0].split(/[,;]/)[0].trim();
+  t=t.replace(/^\d+\s*(x|un\.?|und\.?|unidades?|pç|pcs?|peças?|kit)?\s+/i,'');
+  const out=[];
+  for(const w of t.split(' ')){
+    if(!w)continue;
+    if(out.length&&(/\d/.test(w)||/[\/.]/.test(w)))break;
+    out.push(w);
+    if(out.length>=4)break;
+  }
+  let r=out.join(' ').trim();
+  if(!r)return orig;
+  return r.charAt(0).toUpperCase()+r.slice(1);
+}
+
+// AGILIDADE NO PREENCHIMENTO (sugestões de colaborador, e-mail, origem e item)
+const COLAB_KEY='portaria_colaboradores';
+let colabImportados=[];
+try{colabImportados=JSON.parse(localStorage.getItem(COLAB_KEY)||'[]')||[];}catch(e){}
+function normTxt(s){return (s||'').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function getColabs(){
+  const map=new Map();
+  colabImportados.forEach(c=>{if(c&&c.nome)map.set(normTxt(c.nome),{nome:c.nome,email:c.email||''});});
+  (todos||[]).filter(r=>r.tipo==='pessoal'&&r.destinatario_setor).forEach(r=>{
+    const k=normTxt(r.destinatario_setor),cur=map.get(k);
+    if(!cur)map.set(k,{nome:r.destinatario_setor.trim().replace(/\s+/g,' '),email:r.destinatario_email||''});
+    else if(!cur.email&&r.destinatario_email)cur.email=r.destinatario_email;
+  });
+  return [...map.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+}
+function getOrigens(){
+  const cnt={},nome={};
+  (todos||[]).forEach(r=>{const o=(r.em_nome_de||'').trim().replace(/\s+/g,' '),k=normTxt(o);if(!k)return;cnt[k]=(cnt[k]||0)+1;if(!nome[k])nome[k]=o;});
+  return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,200).map(k=>nome[k]);
+}
+function ultimoItemDaOrigem(tipo,rem){
+  const k=normTxt(rem);if(!k)return '';
+  let best=null;
+  (todos||[]).forEach(r=>{
+    if(r.tipo!==tipo||!r.item||normTxt(r.em_nome_de)!==k)return;
+    const key=(r.data||'')+' '+(r.hora||'');
+    if(!best||key>best.key)best={key,item:r.item};
+  });
+  return best?best.item:'';
+}
+function mkDatalist(id){
+  let d=document.getElementById(id);
+  if(!d){d=document.createElement('datalist');d.id=id;document.body.appendChild(d);}
+  return d;
+}
+function refreshSugestoes(){
+  const dc=mkDatalist('dl-colabs'),dorig=mkDatalist('dl-origens');
+  dc.innerHTML=getColabs().map(c=>'<option value="'+escHtml(c.nome)+'">'+escHtml(c.email)+'</option>').join('');
+  dorig.innerHTML=getOrigens().map(o=>'<option value="'+escHtml(o)+'">').join('');
+}
+function aplicarColab(){
+  const nome=document.getElementById('fp-dest').value,em=document.getElementById('fp-dest-email');
+  if(!nome||em.value)return;
+  const c=getColabs().find(x=>normTxt(x.nome)===normTxt(nome));
+  if(c){if(c.email)em.value=c.email;document.getElementById('fp-dest').value=c.nome;}
+}
+function aplicarOrigem(tipo){
+  const pes=tipo==='pessoal';
+  const rem=document.getElementById(pes?'fp-rem':'fe-rem').value;
+  const it=document.getElementById(pes?'fp-item':'fe-item');
+  if(!rem||it.value)return;
+  const u=ultimoItemDaOrigem(tipo,rem);
+  if(u)it.value=u;
+}
+async function importarColaboradores(ev){
+  const f=ev.target.files[0];ev.target.value='';
+  if(!f||!currentUser||currentUser.role!=='admin'){return;}
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    const out=[];
+    rows.forEach(r=>{
+      const ks=Object.keys(r),find=re=>ks.find(k=>re.test(normTxt(k)));
+      const kn=find(/nome|colaborador|funcionario/),ke=find(/mail/),ks2=find(/setor|depart|area/);
+      const nome=kn?String(r[kn]).trim():'';
+      if(nome)out.push({nome,email:ke?String(r[ke]).trim():'',setor:ks2?String(r[ks2]).trim():''});
+    });
+    if(!out.length){alert('Não encontrei colunas de nome/e-mail. Use os cabeçalhos: Nome, Setor, E-mail.');return;}
+    colabImportados=out;
+    try{localStorage.setItem(COLAB_KEY,JSON.stringify(out));}catch(e){}
+    try{if(fbDb)fbDb.ref('colaboradores').set(out).catch(()=>{});}catch(e){}
+    refreshSugestoes();
+    alert(out.length+' colaboradores importados.');
+  }catch(e){alert('Erro ao ler a planilha: '+e.message);}
+}
+(function initAgilidade(){
+  const set=(id,l)=>{const el=document.getElementById(id);if(el){el.setAttribute('list',l);el.setAttribute('autocomplete','off');}};
+  set('fp-dest','dl-colabs');set('fp-rem','dl-origens');set('fe-rem','dl-origens');
+  ['fp-dest','fp-rem','fe-rem'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('focus',refreshSugestoes);});
+  const d=document.getElementById('fp-dest');
+  if(d){d.addEventListener('change',aplicarColab);d.addEventListener('blur',aplicarColab);}
+  const pr=document.getElementById('fp-rem'),er=document.getElementById('fe-rem');
+  if(pr){pr.addEventListener('change',()=>aplicarOrigem('pessoal'));pr.addEventListener('blur',()=>aplicarOrigem('pessoal'));}
+  if(er){er.addEventListener('change',()=>aplicarOrigem('empresa'));er.addEventListener('blur',()=>aplicarOrigem('empresa'));}
+  refreshSugestoes();
+  setTimeout(()=>{try{if(fbDb)fbDb.ref('colaboradores').on('value',sn=>{const v=sn.val();if(Array.isArray(v)&&v.length){colabImportados=v;try{localStorage.setItem(COLAB_KEY,JSON.stringify(v));}catch(e){}refreshSugestoes();}},()=>{});}catch(e){}},4000);
+})();
+
 // FORM
 function limpar(){
   ['fp-rem','fp-dest','fp-dest-email','fp-item','fp-obs','fe-nf','fe-rem','fe-item','fe-porteiro','fe-obs','fe-barcode'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
@@ -2400,7 +2573,8 @@ function importarItensPlanilha(event){
         const row=rows[i];
         if(!row||row.length<2)continue;
         const nfRaw=String(row[0]||'').trim();
-        const itemRaw=String(row[1]||'').trim();
+        const itemOrig=String(row[1]||'').trim();
+        const itemRaw=limparNomeItem(itemOrig);
         if(!nfRaw||!itemRaw)continue;
 
         const nfNorm=normNFNum(nfRaw);
@@ -2420,7 +2594,7 @@ function importarItensPlanilha(event){
         }
 
         existente.item=itemRaw;
-        addLog(existente,'Item preenchido (planilha)',itemRaw);
+        addLog(existente,'Item preenchido (planilha)',itemRaw+(itemRaw!==itemOrig?' · original: '+itemOrig:''));
         upsertHist(existente);
         atualizados++;
       }
@@ -2556,7 +2730,7 @@ function importarNF(event){
           identificacao: incoming.identificacao||'',
           em_nome_de: incoming.em_nome_de||'',
           status_portaria: 'Almoxarifado',
-          item: incoming.item||'',
+          item: limparNomeItem(incoming.item||''),
           destinatario_setor: incoming.destinatario_setor||'',
           status_almox: '',
           obs: '',          // obs sempre limpa na importação
@@ -2707,7 +2881,7 @@ Se não encontrar algum campo, use string vazia. Apenas o JSON, nada mais.`;
     hora: parsed.hora || '',
     identificacao: parsed.nf || '',
     em_nome_de: parsed.emitente || '',
-    item: parsed.item || '',
+    item: limparNomeItem(parsed.item || ''),
     destinatario_setor: '',
     status_portaria: 'Almoxarifado',
     status_almox: '',
@@ -2852,7 +3026,7 @@ function renderRel(){
   // Donut — clicável: filtra Histórico pelo status
   const sp={};data.forEach(r=>{const s=r.status||'Outro';sp[s]=(sp[s]||0)+1;});
   const spKeys=Object.keys(sp);
-  const COLORS={'Aguardando retirada':'#f59e0b','Retirado':'#1a6b45','No almoxarifado':'#7c1e3a','Armazenado':'#5b21b6','Enviado à loja':'#1e4fa5','Entregue':'#15803d','Outro':'#9ca3af'};
+  const COLORS={'Aguardando retirada':'#f59e0b','Retirado':'#1a6b45','No almoxarifado':'#7c1e3a','Armazenado':'#5b21b6','Enviado à loja':'#1e4fa5','Entregue':'#0e7490','Outro':'#9ca3af'};
   if(CH.donut)CH.donut.destroy();
   CH.donut=new Chart(document.getElementById('c-donut'),{type:'doughnut',data:{labels:spKeys,datasets:[{data:Object.values(sp),backgroundColor:spKeys.map(k=>COLORS[k]||'#9ca3af'),borderWidth:0,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',onClick:(evt,els)=>{if(els.length){const status=spKeys[els[0].index];irParaHistoricoFiltrado({status});}},onHover:(evt,els)=>{evt.native.target.style.cursor=els.length?'pointer':'default';},plugins:{legend:{position:'bottom',labels:{font:{family:'Inter',size:12},padding:14,boxWidth:12}}}}});
 
@@ -2879,6 +3053,62 @@ function renderRel(){
   renderPermanencia(data);
 
   CH.meses=new Chart(document.getElementById('c-meses'),{type:'bar',data:{labels:mKeys.map(k=>{const[y,m]=k.split('-');return`${MN[+m]}/${y.slice(2)}`;}),datasets:[{label:'Recebimentos',data:mKeys.map(k=>meses[k]),backgroundColor:'#5a1529',borderRadius:5,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{family:'Inter',size:11}}},y:{beginAtZero:true,ticks:{stepSize:1,font:{family:'Inter',size:11}},grid:{color:'#f0f1f6'}}}}});
+
+  gerarResumoExecutivo(data,concl,pend);
+}
+
+function gerarResumoExecutivo(data,concl,pend){
+  const el=document.getElementById('resumo-texto');
+  const tituloEl=document.getElementById('rel-hero-periodo');
+  if(!el)return;
+
+  const mesSel=document.getElementById('r-mes').value;
+  const anoSel=document.getElementById('r-ano').value;
+  const tipoSel=document.getElementById('r-tipo').value;
+
+  let tituloPeriodo='Visão geral — todo o histórico';
+  if(mesSel&&anoSel) tituloPeriodo=`${MN[+mesSel]} de ${anoSel}`;
+  else if(anoSel) tituloPeriodo=`Ano de ${anoSel}`;
+  if(tipoSel==='pessoal') tituloPeriodo+=' · Pessoal';
+  else if(tipoSel==='empresa') tituloPeriodo+=' · Empresa';
+  if(tituloEl) tituloEl.textContent=tituloPeriodo;
+
+  if(!data.length){ el.textContent='Nenhum registro encontrado para este período.'; return; }
+
+  const perms=data.map(r=>calcPermanencia(r)).filter(p=>p!==null);
+  const media=perms.length?Math.round(perms.reduce((a,b)=>a+b,0)/perms.length):0;
+  const lentos=perms.filter(p=>p>30).length;
+  const pessoal=data.filter(r=>r.tipo==='pessoal').length;
+  const empresa=data.filter(r=>r.tipo==='empresa').length;
+  const pctConcl=Math.round((concl/data.length)*100);
+
+  let tipoTxt='';
+  if(!tipoSel) tipoTxt=`, sendo ${pessoal} pessoal(is) e ${empresa} de empresa`;
+
+  let texto=`Foram registrados <strong>${data.length}</strong> recebimento(s)${tipoTxt}. `;
+  texto+=`<strong>${concl}</strong> já foram concluídos (${pctConcl}%) e <strong>${pend}</strong> seguem pendentes. `;
+  texto+=`O tempo médio de permanência foi de <strong>${media} dia(s)</strong>. `;
+  if(lentos>0) texto+=`<strong>${lentos} item(ns)</strong> ficaram parados por mais de 30 dias e merecem atenção.`;
+  else texto+=`Nenhum item ficou parado por mais de 30 dias.`;
+
+  el.innerHTML=texto;
+}
+
+function copiarResumo(){
+  const texto=document.getElementById('resumo-texto').textContent;
+  if(!texto)return;
+  navigator.clipboard.writeText(texto).then(()=>{
+    if(typeof showToastImport==='function')showToastImport('Resumo copiado para a área de transferência.','success');
+  }).catch(()=>{
+    if(typeof showToastImport==='function')showToastImport('Não foi possível copiar automaticamente. Selecione o texto manualmente.','warn');
+  });
+}
+
+function exportarRelatorio(){
+  const agora=new Date();
+  const dataStr=agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('ph-data-geracao').textContent='Gerado em '+dataStr;
+  window.print();
 }
 
 
